@@ -86,6 +86,10 @@ describe("autenticação", () => {
     const e = await servico().autenticar("emp", "123");
     expect(e.ok && e.valor.perfil).toBe("EMPRESA_PARCEIRA");
   });
+  test("dado credenciais corretas, então a sessão traz id e nome do usuário encontrado", async () => {
+    const r = await servico().autenticar("emp", "123");
+    expect(r.ok && [r.valor.id, r.valor.nome]).toEqual([30, "RU"]);
+  });
   test("dado senha errada ou login inexistente, então CREDENCIAIS_INVALIDAS", async () => {
     for (const [l, s] of [["prof", "errada"], ["ninguem", "123"]] as const) {
       const r = await servico().autenticar(l, s);
