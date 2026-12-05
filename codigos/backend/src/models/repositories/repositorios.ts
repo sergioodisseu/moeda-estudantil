@@ -4,8 +4,9 @@ import type { InstituicaoEnsino } from "@/models/entities/instituicao-ensino.ts"
 import type { Professor } from "@/models/entities/professor.ts";
 import type { NovoEnvioMoedas, NovoResgate, EnvioMoedas, Resgate, Transacao } from "@/models/entities/transacao.ts";
 import type { NovaVantagem, Vantagem } from "@/models/entities/vantagem.ts";
+import type { Credenciais } from "@/models/entities/usuario.ts";
 
-export type Credenciais = Readonly<{ login: string; senhaHash: string }>;
+export type { Credenciais };
 
 /** Lançado pela persistência quando o login já existe (login é único entre os três perfis). */
 export class LoginEmUsoError extends Error {

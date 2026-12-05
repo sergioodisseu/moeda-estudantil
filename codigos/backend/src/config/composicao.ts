@@ -4,7 +4,7 @@ import { criarAutenticacaoController } from "@/controllers/autenticacao-controll
 import { criarSessaoJwt } from "@/controllers/http/sessao-jwt.ts";
 import { criarEmpresaParceiraController } from "@/controllers/empresa-parceira-controller.ts";
 import { criarProfessorController } from "@/controllers/professor-controller.ts";
-import type { VerificarSenha } from "@/models/entities/usuario.ts";
+import type { GerarHashSenha, VerificarSenha } from "@/models/entities/usuario.ts";
 import type { UnidadeDeTrabalho } from "@/models/repositories/repositorios.ts";
 import type { Registro, ServicoEmail } from "@/models/gateways/servico-email.ts";
 import { criarServicoAluno } from "@/models/services/servico-aluno.ts";
@@ -22,7 +22,7 @@ export type DependenciasExternas = Readonly<{
   registro: Registro;
   segredoJwt: string;
   verificarSenha: VerificarSenha;
-  gerarHashSenha: (senha: string) => Promise<string>;
+  gerarHashSenha: GerarHashSenha;
   gerarCodigo: () => string;
   agora: () => Date;
 }>;

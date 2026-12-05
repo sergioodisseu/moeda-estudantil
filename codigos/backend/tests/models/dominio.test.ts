@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { resgatarVantagem, validarDadosAluno } from "@/models/entities/aluno.ts";
 import { CREDITO_SEMESTRAL, creditarMoedasSemestrais, enviarMoedas } from "@/models/entities/professor.ts";
+import { criarCredenciais } from "@/models/entities/usuario.ts";
 import { cadastrarVantagem } from "@/models/entities/vantagem.ts";
-import { aluno, empresa, professor, ufmg, vantagem } from "../support/cenario.ts";
+import { aluno, empresa, hashFalso, professor, ufmg, vantagem } from "../support/cenario.ts";
 
 const erroDe = (r: { ok: boolean; erro?: { tipo: string } }) => (r.ok ? undefined : r.erro?.tipo);
 
@@ -56,5 +57,16 @@ describe("validarDadosAluno", () => {
   test("dado campo vazio ou CPF fora de 11 dígitos, então VALIDACAO", () => {
     expect(erroDe(validarDadosAluno({ ...dados, cpf: "" }))).toBe("VALIDACAO");
     expect(erroDe(validarDadosAluno({ ...dados, cpf: "123" }))).toBe("VALIDACAO");
+  });
+});
+
+describe("criarCredenciais (Information Expert)", () => {
+  test("dado login e senha, então apara o login e gera o hash da senha", async () => {
+    const r = await criarCredenciais("  maria ", "s3nha", hashFalso);
+    expect(r.ok && r.valor).toEqual({ login: "maria", senhaHash: "h:s3nha" });
+  });
+  test("dado login em branco ou senha vazia, então VALIDACAO", async () => {
+    expect(erroDe(await criarCredenciais("   ", "s", hashFalso))).toBe("VALIDACAO");
+    expect(erroDe(await criarCredenciais("maria", "", hashFalso))).toBe("VALIDACAO");
   });
 });

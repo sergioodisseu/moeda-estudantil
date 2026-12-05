@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { criarServicoAluno } from "@/models/services/servico-aluno.ts";
 import { criarServicoAutenticacao } from "@/models/services/servico-autenticacao.ts";
 import { criarServicoCreditoSemestral } from "@/models/services/servico-credito-semestral.ts";
+import { criarServicoEmpresaParceira } from "@/models/services/servico-empresa-parceira.ts";
 import { criarServicoEnvioMoedas } from "@/models/services/servico-envio-moedas.ts";
 import { criarServicoResgate } from "@/models/services/servico-resgate.ts";
 import { aluno, criarCenario, criarEmailEspiao, criarRegistroEspiao, hashFalso, professor, puc, verificarFalso } from "../support/cenario.ts";
@@ -110,6 +111,23 @@ describe("cadastro de aluno", () => {
   });
   test("dado instituição inexistente, então VALIDACAO", async () => {
     const r = await servico().cadastrar({ ...entrada, instituicaoId: 999 });
+    expect(!r.ok && r.erro.tipo).toBe("VALIDACAO");
+  });
+  test("dado login em branco, então VALIDACAO", async () => {
+    const r = await servico().cadastrar({ ...entrada, login: "  " });
+    expect(!r.ok && r.erro.tipo).toBe("VALIDACAO");
+  });
+});
+
+describe("cadastro de empresa parceira", () => {
+  const entrada = { login: " loja ", senha: "s", nome: "Loja", email: "loja@x.com" };
+  const servico = () => criarServicoEmpresaParceira({ persistencia: criarCenario(), gerarHashSenha: hashFalso });
+  test("dado dados válidos, então cria com login aparado e hash da senha", async () => {
+    const r = await servico().cadastrar(entrada);
+    expect(r.ok && [r.valor.login, r.valor.senhaHash]).toEqual(["loja", "h:s"]);
+  });
+  test("dado senha vazia, então VALIDACAO", async () => {
+    const r = await servico().cadastrar({ ...entrada, senha: "" });
     expect(!r.ok && r.erro.tipo).toBe("VALIDACAO");
   });
 });

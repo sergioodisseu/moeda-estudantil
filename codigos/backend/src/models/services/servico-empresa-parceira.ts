@@ -1,11 +1,12 @@
 import { validarDadosEmpresa, type DadosEmpresaParceira, type EmpresaParceira } from "@/models/entities/empresa-parceira.ts";
-import { falha, sucesso, type Resultado } from "@/models/shared/resultado.ts";
+import { criarCredenciais, type GerarHashSenha } from "@/models/entities/usuario.ts";
+import { sucesso, type Resultado } from "@/models/shared/resultado.ts";
 import type { UnidadeDeTrabalho } from "@/models/repositories/repositorios.ts";
 import { comoResultado, naoEncontrado } from "@/models/services/apoio.ts";
 
 export type EntradaCadastroEmpresa = DadosEmpresaParceira & Readonly<{ login: string; senha: string }>;
 
-type Dependencias = Readonly<{ persistencia: UnidadeDeTrabalho; gerarHashSenha: (senha: string) => Promise<string> }>;
+type Dependencias = Readonly<{ persistencia: UnidadeDeTrabalho; gerarHashSenha: GerarHashSenha }>;
 
 /** CRUD de empresa parceira (UC05–UC08). */
 export function criarServicoEmpresaParceira({ persistencia, gerarHashSenha }: Dependencias) {
@@ -15,9 +16,9 @@ export function criarServicoEmpresaParceira({ persistencia, gerarHashSenha }: De
     comoResultado(async () => {
       const dados = validarDadosEmpresa({ nome: entrada.nome, email: entrada.email });
       if (!dados.ok) return dados;
-      if (entrada.login.trim() === "" || entrada.senha === "") return falha("VALIDACAO", "Login e senha são obrigatórios.");
-      const senhaHash = await gerarHashSenha(entrada.senha);
-      return sucesso(await empresas.criar({ ...dados.valor, login: entrada.login.trim(), senhaHash }));
+      const credenciais = await criarCredenciais(entrada.login, entrada.senha, gerarHashSenha);
+      if (!credenciais.ok) return credenciais;
+      return sucesso(await empresas.criar({ ...dados.valor, ...credenciais.valor }));
     });
 
   async function consultar(id: number): Promise<Resultado<EmpresaParceira>> {

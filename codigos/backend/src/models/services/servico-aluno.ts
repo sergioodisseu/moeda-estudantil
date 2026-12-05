@@ -1,6 +1,7 @@
 import type { Aluno } from "@/models/entities/aluno.ts";
 import { validarDadosAluno } from "@/models/entities/aluno.ts";
 import type { InstituicaoEnsino } from "@/models/entities/instituicao-ensino.ts";
+import { criarCredenciais, type GerarHashSenha } from "@/models/entities/usuario.ts";
 import { falha, sucesso, type Resultado } from "@/models/shared/resultado.ts";
 import type { UnidadeDeTrabalho } from "@/models/repositories/repositorios.ts";
 import { comoResultado, naoEncontrado } from "@/models/services/apoio.ts";
@@ -17,7 +18,7 @@ export type EntradaAluno = Readonly<{
 
 export type EntradaCadastroAluno = EntradaAluno & Readonly<{ login: string; senha: string }>;
 
-type Dependencias = Readonly<{ persistencia: UnidadeDeTrabalho; gerarHashSenha: (senha: string) => Promise<string> }>;
+type Dependencias = Readonly<{ persistencia: UnidadeDeTrabalho; gerarHashSenha: GerarHashSenha }>;
 
 /** CRUD de aluno (UC01–UC04) e listagem de instituições pré-cadastradas para a seleção do UC01. */
 export function criarServicoAluno({ persistencia, gerarHashSenha }: Dependencias) {
@@ -35,9 +36,9 @@ export function criarServicoAluno({ persistencia, gerarHashSenha }: Dependencias
       const { login, senha, ...dadosEntrada } = entrada;
       const dados = await validarEntrada(dadosEntrada);
       if (!dados.ok) return dados;
-      if (login.trim() === "" || senha === "") return falha("VALIDACAO", "Login e senha são obrigatórios.");
-      const senhaHash = await gerarHashSenha(senha);
-      return sucesso(await alunos.criar({ ...dados.valor, login: login.trim(), senhaHash }));
+      const credenciais = await criarCredenciais(login, senha, gerarHashSenha);
+      if (!credenciais.ok) return credenciais;
+      return sucesso(await alunos.criar({ ...dados.valor, ...credenciais.valor }));
     });
 
   async function consultar(id: number): Promise<Resultado<Aluno>> {
