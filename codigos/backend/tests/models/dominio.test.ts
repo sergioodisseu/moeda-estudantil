@@ -5,33 +5,42 @@ import { cadastrarVantagem } from "@/models/entities/vantagem.ts";
 import { aluno, empresa, professor, ufmg, vantagem } from "../support/cenario.ts";
 
 const erroDe = (r: { ok: boolean; erro?: { tipo: string } }) => (r.ok ? undefined : r.erro?.tipo);
+const agora = new Date("2026-01-01T00:00:00Z");
 
 describe("enviarMoedas", () => {
   test("dado saldo suficiente, quando envia, então debita professor e credita aluno", () => {
-    const r = enviarMoedas(professor, aluno, 300, " Bom ");
+    const r = enviarMoedas(professor, aluno, 300, " Bom ", agora);
     expect(r.ok && [r.valor.professor.saldo, r.valor.aluno.saldo, r.valor.motivo]).toEqual([700, 300, "Bom"]);
   });
+  test("dado envio válido, então o próprio domínio cria a transação ENVIO_MOEDAS (Creator)", () => {
+    const r = enviarMoedas(professor, aluno, 300, "Bom", agora);
+    expect(r.ok && [r.valor.tipo, r.valor.valor, r.valor.dataHora]).toEqual(["ENVIO_MOEDAS", 300, agora]);
+  });
   test("dado saldo insuficiente, quando envia, então SALDO_INSUFICIENTE", () => {
-    expect(erroDe(enviarMoedas(professor, aluno, 1001, "x"))).toBe("SALDO_INSUFICIENTE");
+    expect(erroDe(enviarMoedas(professor, aluno, 1001, "x", agora))).toBe("SALDO_INSUFICIENTE");
   });
   test("dado motivo vazio, quando envia, então VALIDACAO", () => {
-    expect(erroDe(enviarMoedas(professor, aluno, 10, "  "))).toBe("VALIDACAO");
+    expect(erroDe(enviarMoedas(professor, aluno, 10, "  ", agora))).toBe("VALIDACAO");
   });
   test("dado aluno de outra instituição, quando envia, então VALIDACAO", () => {
-    expect(erroDe(enviarMoedas(professor, { ...aluno, instituicao: ufmg }, 10, "x"))).toBe("VALIDACAO");
+    expect(erroDe(enviarMoedas(professor, { ...aluno, instituicao: ufmg }, 10, "x", agora))).toBe("VALIDACAO");
   });
   test("dado valor <= 0 ou fracionado, quando envia, então VALIDACAO", () => {
-    for (const v of [0, -5, 1.5]) expect(erroDe(enviarMoedas(professor, aluno, v, "x"))).toBe("VALIDACAO");
+    for (const v of [0, -5, 1.5]) expect(erroDe(enviarMoedas(professor, aluno, v, "x", agora))).toBe("VALIDACAO");
   });
 });
 
 describe("resgatarVantagem", () => {
   test("dado saldo suficiente, quando resgata, então desconta o custo", () => {
-    const r = resgatarVantagem({ ...aluno, saldo: 150 }, vantagem);
-    expect(r.ok && r.valor.saldo).toBe(50);
+    const r = resgatarVantagem({ ...aluno, saldo: 150 }, vantagem, "ABC12345", agora);
+    expect(r.ok && r.valor.aluno.saldo).toBe(50);
+  });
+  test("dado resgate válido, então o próprio domínio cria a transação RESGATE (Creator)", () => {
+    const r = resgatarVantagem({ ...aluno, saldo: 150 }, vantagem, "ABC12345", agora);
+    expect(r.ok && [r.valor.tipo, r.valor.valor, r.valor.codigo, r.valor.vantagem.id]).toEqual(["RESGATE", 100, "ABC12345", vantagem.id]);
   });
   test("dado saldo insuficiente, quando resgata, então SALDO_INSUFICIENTE", () => {
-    expect(erroDe(resgatarVantagem({ ...aluno, saldo: 99 }, vantagem))).toBe("SALDO_INSUFICIENTE");
+    expect(erroDe(resgatarVantagem({ ...aluno, saldo: 99 }, vantagem, "ABC12345", agora))).toBe("SALDO_INSUFICIENTE");
   });
 });
 

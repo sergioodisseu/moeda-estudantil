@@ -23,20 +23,11 @@ export function criarServicoEnvioMoedas({ persistencia, email, registro, agora }
       if (!professor) return naoEncontrado("Professor");
       const aluno = await alunos.buscarPorId(entrada.alunoId);
       if (!aluno) return naoEncontrado("Aluno");
-      const envio = enviarMoedas(professor, aluno, entrada.valor, entrada.motivo);
+      const envio = enviarMoedas(professor, aluno, entrada.valor, entrada.motivo, agora());
       if (!envio.ok) return envio;
-      const { valor, motivo } = envio.valor;
       await professores.atualizarSaldo(professor.id, professor.saldo, envio.valor.professor.saldo);
       await alunos.atualizarSaldo(aluno.id, aluno.saldo, envio.valor.aluno.saldo);
-      const registrado = await transacoes.registrarEnvio({
-        tipo: "ENVIO_MOEDAS",
-        dataHora: agora(),
-        valor,
-        motivo,
-        professor: envio.valor.professor,
-        aluno: envio.valor.aluno,
-      });
-      return sucesso(registrado);
+      return sucesso(await transacoes.registrarEnvio(envio.valor));
     });
 
   async function enviar(entrada: EntradaEnvio): Promise<Resultado<EnvioMoedas>> {

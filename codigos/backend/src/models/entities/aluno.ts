@@ -1,4 +1,5 @@
 import type { InstituicaoEnsino } from "@/models/entities/instituicao-ensino.ts";
+import type { NovoResgate } from "@/models/entities/transacao.ts";
 import { falha, sucesso, type Resultado } from "@/models/shared/resultado.ts";
 import type { Usuario } from "@/models/entities/usuario.ts";
 import { cpfValido, exigirTextos } from "@/models/shared/validacao.ts";
@@ -36,7 +37,19 @@ export function validarDadosAluno(dados: DadosAluno): Resultado<DadosAluno> {
 
 export const receberMoedas = (aluno: Aluno, valor: number): Aluno => ({ ...aluno, saldo: aluno.saldo + valor });
 
-export function resgatarVantagem(aluno: Aluno, vantagem: Vantagem): Resultado<Aluno> {
+/**
+ * Aluno.resgatarVantagem(vantagem)
+ * GRASP Creator: o Aluno realiza o resgate e conhece saldo, custo e vantagem,
+ * portanto é ele quem cria a transação Resgate (o código único vem de fora, pois exige aleatoriedade).
+ */
+export function resgatarVantagem(aluno: Aluno, vantagem: Vantagem, codigo: string, dataHora: Date): Resultado<NovoResgate> {
   if (aluno.saldo < vantagem.custoEmMoedas) return falha("SALDO_INSUFICIENTE", "Saldo insuficiente para resgatar esta vantagem.");
-  return sucesso({ ...aluno, saldo: aluno.saldo - vantagem.custoEmMoedas });
+  return sucesso({
+    tipo: "RESGATE",
+    dataHora,
+    valor: vantagem.custoEmMoedas,
+    codigo,
+    aluno: { ...aluno, saldo: aluno.saldo - vantagem.custoEmMoedas },
+    vantagem,
+  });
 }

@@ -21,19 +21,10 @@ export function criarServicoResgate({ persistencia, email, registro, agora, gera
       if (!aluno) return naoEncontrado("Aluno");
       const vantagem = await vantagens.buscarPorId(vantagemId);
       if (!vantagem) return naoEncontrado("Vantagem");
-      const alunoAtualizado = resgatarVantagem(aluno, vantagem);
-      if (!alunoAtualizado.ok) return alunoAtualizado;
-      await alunos.atualizarSaldo(aluno.id, aluno.saldo, alunoAtualizado.valor.saldo);
-      return sucesso(
-        await transacoes.registrarResgate({
-          tipo: "RESGATE",
-          dataHora: agora(),
-          valor: vantagem.custoEmMoedas,
-          codigo: gerarCodigo(),
-          aluno: alunoAtualizado.valor,
-          vantagem,
-        }),
-      );
+      const resgate = resgatarVantagem(aluno, vantagem, gerarCodigo(), agora());
+      if (!resgate.ok) return resgate;
+      await alunos.atualizarSaldo(aluno.id, aluno.saldo, resgate.valor.aluno.saldo);
+      return sucesso(await transacoes.registrarResgate(resgate.valor));
     });
 
   async function trocar(alunoId: number, vantagemId: number): Promise<Resultado<Resgate>> {
