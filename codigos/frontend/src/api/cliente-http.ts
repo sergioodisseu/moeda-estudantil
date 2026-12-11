@@ -1,7 +1,7 @@
 import type { ClienteApi } from "./cliente-api.ts";
 import { ErroApi } from "./cliente-api.ts";
 
-const BASE = "/api";
+const BASE = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
 const MENSAGEM_REDE = "Não foi possível se comunicar com o servidor.";
 
 type Metodo = "GET" | "POST" | "PUT" | "DELETE";
