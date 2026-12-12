@@ -99,6 +99,18 @@ function montar(estado: () => Estado): Repositorios {
         estado().transacoes.push(t);
         return t;
       },
+      buscarResgatePorId: async (id) =>
+        estado().transacoes.find((t): t is Extract<Transacao, { tipo: "RESGATE" }> => t.tipo === "RESGATE" && t.id === id),
+      atualizarResgate: async (resgate) => {
+        const lista = estado().transacoes;
+        const i = lista.findIndex((t) => t.tipo === "RESGATE" && t.id === resgate.id);
+        lista[i] = resgate;
+        return resgate;
+      },
+      listarResgatesPorEmpresa: async (empresaId) =>
+        estado().transacoes.filter(
+          (t): t is Extract<Transacao, { tipo: "RESGATE" }> => t.tipo === "RESGATE" && t.vantagem.empresa.id === empresaId,
+        ),
       listarPorAluno: async (id) => estado().transacoes.filter((t) => t.aluno.id === id),
       listarPorProfessor: async (id) =>
         estado().transacoes.filter((t): t is Extract<Transacao, { tipo: "ENVIO_MOEDAS" }> => t.tipo === "ENVIO_MOEDAS" && t.professor.id === id),

@@ -156,16 +156,54 @@ export const criarTransacaoRepository = (db: ClienteTransacional): TransacaoRepo
       });
       return { ...envio, id: criado.id };
     }),
-  registrarResgate: async (resgate) => {
-    const criado = await db.transacao.create({
-      data: {
-        dataHora: resgate.dataHora,
-        valor: resgate.valor,
-        resgate: { create: { codigo: resgate.codigo, alunoId: resgate.aluno.id, vantagemId: resgate.vantagem.id } },
-      },
-    });
-    return { ...resgate, id: criado.id };
+  registrarResgate: (resgate) =>
+    traduzindoErrosDeEscrita(async () => {
+      const criado = await db.transacao.create({
+        data: {
+          dataHora: resgate.dataHora,
+          valor: resgate.valor,
+          resgate: {
+            create: {
+              codigo: resgate.codigo,
+              status: resgate.status,
+              expiraEm: resgate.expiraEm,
+              confirmadoEm: resgate.confirmadoEm,
+              canceladoEm: resgate.canceladoEm,
+              alunoId: resgate.aluno.id,
+              vantagemId: resgate.vantagem.id,
+            },
+          },
+        },
+      });
+      return { ...resgate, id: criado.id };
+    }),
+  buscarResgatePorId: async (id) => {
+    const linha = await db.resgate.findUnique({ where: { transacaoId: id }, include: incluirResgate });
+    return linha ? paraResgate(linha) : undefined;
   },
+  atualizarResgate: (resgate) =>
+    traduzindoErrosDeEscrita(async () =>
+      paraResgate(
+        await db.resgate.update({
+          where: { transacaoId: resgate.id },
+          data: {
+            codigo: resgate.codigo,
+            status: resgate.status,
+            confirmadoEm: resgate.confirmadoEm,
+            canceladoEm: resgate.canceladoEm,
+          },
+          include: incluirResgate,
+        }),
+      ),
+    ),
+  listarResgatesPorEmpresa: async (empresaId) =>
+    (
+      await db.resgate.findMany({
+        where: { vantagem: { empresaId } },
+        include: incluirResgate,
+        orderBy: { transacao: { dataHora: "desc" } },
+      })
+    ).map(paraResgate),
   listarPorAluno: async (alunoId) => {
     const [envios, resgates] = await Promise.all([
       db.envioMoedas.findMany({ where: { alunoId }, include: incluirEnvio }),

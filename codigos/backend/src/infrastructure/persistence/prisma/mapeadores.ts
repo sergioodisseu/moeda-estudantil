@@ -66,6 +66,10 @@ export const paraResgate = (linha: ResgateRow): Resgate => ({
   dataHora: linha.transacao.dataHora,
   valor: linha.transacao.valor,
   codigo: linha.codigo,
+  status: linha.status,
+  expiraEm: linha.expiraEm,
+  confirmadoEm: linha.confirmadoEm,
+  canceladoEm: linha.canceladoEm,
   aluno: paraAluno(linha.aluno),
   vantagem: paraVantagem(linha.vantagem),
 });

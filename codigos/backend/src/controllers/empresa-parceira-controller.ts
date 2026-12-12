@@ -1,19 +1,38 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import type { ServicoEmpresaParceira } from "@/models/services/servico-empresa-parceira.ts";
-import type { ServicoVantagem } from "@/models/services/servico-vantagem.ts";
-import { apresentarEmpresa, apresentarVantagem } from "@/controllers/http/apresentacao.ts";
+import { apresentarEmpresa, apresentarResgate, apresentarVantagem } from "@/controllers/http/apresentacao.ts";
 import { lerCorpo, respostaDeErro, responder } from "@/controllers/http/http.ts";
 import type { SessaoJwt, VariaveisSessao } from "@/controllers/http/sessao-jwt.ts";
+import { CATEGORIAS_VANTAGEM } from "@/models/entities/vantagem.ts";
+import type { ServicoEmpresaParceira } from "@/models/services/servico-empresa-parceira.ts";
+import type { ServicoResgate } from "@/models/services/servico-resgate.ts";
+import type { ServicoVantagem } from "@/models/services/servico-vantagem.ts";
 
 const dadosEmpresa = { nome: z.string(), email: z.email() };
 const esquemaCadastro = z.object({ ...dadosEmpresa, login: z.string(), senha: z.string() });
 const esquemaAtualizacao = z.object(dadosEmpresa);
-const esquemaVantagem = z.object({ descricao: z.string(), foto: z.string(), custoEmMoedas: z.number() });
+const esquemaVantagem = z.object({
+  descricao: z.string(),
+  foto: z.string(),
+  custoEmMoedas: z.number(),
+  categoria: z.enum(CATEGORIAS_VANTAGEM).optional(),
+  percentualDesconto: z.number().nullable().optional(),
+  valorBeneficio: z.number().nullable().optional(),
+  informacoesUso: z.string().nullable().optional(),
+});
 
-type Servicos = Readonly<{ empresa: ServicoEmpresaParceira; vantagem: ServicoVantagem }>;
+const lerId = (raw: string): number | undefined => {
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+};
 
-export function criarEmpresaParceiraController({ empresa, vantagem }: Servicos, sessao: SessaoJwt) {
+type Servicos = Readonly<{
+  empresa: ServicoEmpresaParceira;
+  vantagem: ServicoVantagem;
+  resgate: ServicoResgate;
+}>;
+
+export function criarEmpresaParceiraController({ empresa, vantagem, resgate }: Servicos, sessao: SessaoJwt) {
   const app = new Hono<VariaveisSessao>();
   const somenteEmpresa = sessao.exigir("EMPRESA_PARCEIRA");
 
@@ -23,7 +42,9 @@ export function criarEmpresaParceiraController({ empresa, vantagem }: Servicos, 
     return responder(c, await empresa.cadastrar(corpo.valor), apresentarEmpresa, 201);
   });
 
-  app.get("/empresa", somenteEmpresa, async (c) => responder(c, await empresa.consultar(c.get("sessaoId")), apresentarEmpresa));
+  app.get("/empresa", somenteEmpresa, async (c) =>
+    responder(c, await empresa.consultar(c.get("sessaoId")), apresentarEmpresa),
+  );
 
   app.put("/empresa", somenteEmpresa, async (c) => {
     const corpo = await lerCorpo(c, esquemaAtualizacao);
@@ -44,6 +65,28 @@ export function criarEmpresaParceiraController({ empresa, vantagem }: Servicos, 
     const corpo = await lerCorpo(c, esquemaVantagem);
     if (!corpo.ok) return respostaDeErro(c, corpo.erro);
     return responder(c, await vantagem.cadastrar(c.get("sessaoId"), corpo.valor), apresentarVantagem, 201);
+  });
+
+  app.get("/empresa/resgates", somenteEmpresa, async (c) =>
+    c.json((await resgate.listarDaEmpresa(c.get("sessaoId"))).map(apresentarResgate)),
+  );
+
+  app.patch("/empresa/resgates/:id/confirmar", somenteEmpresa, async (c) => {
+    const id = lerId(c.req.param("id"));
+    if (!id) return respostaDeErro(c, { tipo: "VALIDACAO", mensagem: "ID do resgate inválido." });
+    return responder(c, await resgate.confirmar(id, c.get("sessaoId")), apresentarResgate);
+  });
+
+  app.patch("/empresa/resgates/:id/expirar", somenteEmpresa, async (c) => {
+    const id = lerId(c.req.param("id"));
+    if (!id) return respostaDeErro(c, { tipo: "VALIDACAO", mensagem: "ID do resgate inválido." });
+    return responder(c, await resgate.expirar(id, c.get("sessaoId")), apresentarResgate);
+  });
+
+  app.get("/empresa/resgates/:id/documento", somenteEmpresa, async (c) => {
+    const id = lerId(c.req.param("id"));
+    if (!id) return respostaDeErro(c, { tipo: "VALIDACAO", mensagem: "ID do resgate inválido." });
+    return responder(c, await resgate.obterDocumento(id, c.get("sessaoId"), "EMPRESA_PARCEIRA"), (doc) => doc);
   });
 
   return app;

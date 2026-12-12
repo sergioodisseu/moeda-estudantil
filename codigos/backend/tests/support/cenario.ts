@@ -16,7 +16,17 @@ export const professor: Professor = {
   id: 20, login: "prof", senhaHash: "h:123", nome: "Milena", cpf: "33333333333", departamento: "ES", saldo: 1000, instituicao: puc,
 };
 export const empresa: EmpresaParceira = { id: 30, login: "emp", senhaHash: "h:123", nome: "RU", email: "ru@x.com" };
-export const vantagem: Vantagem = { id: 40, descricao: "Almoço", foto: "f.png", custoEmMoedas: 100, empresa };
+export const vantagem: Vantagem = {
+  id: 40,
+  descricao: "Almoço",
+  foto: "f.png",
+  custoEmMoedas: 100,
+  categoria: "PRODUTO",
+  percentualDesconto: null,
+  valorBeneficio: null,
+  informacoesUso: null,
+  empresa,
+};
 
 export const criarCenario = (parcial: { aluno?: Partial<Aluno>; professor?: Partial<Professor> } = {}) =>
   criarUnidadeEmMemoria({
@@ -37,6 +47,7 @@ export function criarEmailEspiao(falhar = false) {
     notificarRecebimentoMoedas: registrar("notificarRecebimentoMoedas"),
     enviarCupom: registrar("enviarCupom"),
     enviarConferencia: registrar("enviarConferencia"),
+    enviarDocumentoResgate: registrar("enviarCupom"),
   };
   return { email, chamadas };
 }

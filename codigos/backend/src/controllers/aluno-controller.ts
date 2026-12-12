@@ -1,12 +1,17 @@
 import { Hono } from "hono";
 import { z } from "zod";
+import {
+  apresentarAluno,
+  apresentarExtrato,
+  apresentarResgate,
+  apresentarVantagem,
+} from "@/controllers/http/apresentacao.ts";
+import { lerCorpo, respostaDeErro, responder } from "@/controllers/http/http.ts";
+import type { SessaoJwt, VariaveisSessao } from "@/controllers/http/sessao-jwt.ts";
 import type { ServicoAluno } from "@/models/services/servico-aluno.ts";
 import type { ServicoExtrato } from "@/models/services/servico-extrato.ts";
 import type { ServicoResgate } from "@/models/services/servico-resgate.ts";
 import type { ServicoVantagem } from "@/models/services/servico-vantagem.ts";
-import { apresentarAluno, apresentarExtrato, apresentarVantagem } from "@/controllers/http/apresentacao.ts";
-import { lerCorpo, respostaDeErro, responder } from "@/controllers/http/http.ts";
-import type { SessaoJwt, VariaveisSessao } from "@/controllers/http/sessao-jwt.ts";
 
 const dadosAluno = {
   nome: z.string(),
@@ -20,6 +25,11 @@ const dadosAluno = {
 const esquemaCadastro = z.object({ ...dadosAluno, login: z.string(), senha: z.string() });
 const esquemaAtualizacao = z.object(dadosAluno);
 const esquemaResgate = z.object({ vantagemId: z.number().int() });
+
+const lerId = (raw: string): number | undefined => {
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+};
 
 type Servicos = Readonly<{
   aluno: ServicoAluno;
@@ -57,13 +67,27 @@ export function criarAlunoController({ aluno, extrato, resgate, vantagem }: Serv
     responder(c, await extrato.doAluno(c.get("sessaoId")), apresentarExtrato),
   );
 
-  app.get("/aluno/vantagens", somenteAluno, async (c) => c.json((await vantagem.listarCatalogo()).map(apresentarVantagem)));
+  app.get("/aluno/vantagens", somenteAluno, async (c) =>
+    c.json((await vantagem.listarCatalogo()).map(apresentarVantagem)),
+  );
 
   app.post("/aluno/resgates", somenteAluno, async (c) => {
     const corpo = await lerCorpo(c, esquemaResgate);
     if (!corpo.ok) return respostaDeErro(c, corpo.erro);
     const trocado = await resgate.trocar(c.get("sessaoId"), corpo.valor.vantagemId);
-    return responder(c, trocado, (r) => ({ id: r.id, codigo: r.codigo, valor: r.valor, saldo: r.aluno.saldo, vantagem: apresentarVantagem(r.vantagem) }), 201);
+    return responder(c, trocado, (r) => ({ ...apresentarResgate(r), saldo: r.aluno.saldo }), 201);
+  });
+
+  app.patch("/aluno/resgates/:id/cancelar", somenteAluno, async (c) => {
+    const id = lerId(c.req.param("id"));
+    if (!id) return respostaDeErro(c, { tipo: "VALIDACAO", mensagem: "ID do resgate inválido." });
+    return responder(c, await resgate.cancelar(id, c.get("sessaoId")), apresentarResgate);
+  });
+
+  app.get("/aluno/resgates/:id/documento", somenteAluno, async (c) => {
+    const id = lerId(c.req.param("id"));
+    if (!id) return respostaDeErro(c, { tipo: "VALIDACAO", mensagem: "ID do resgate inválido." });
+    return responder(c, await resgate.obterDocumento(id, c.get("sessaoId"), "ALUNO"), (doc) => doc);
   });
 
   return app;

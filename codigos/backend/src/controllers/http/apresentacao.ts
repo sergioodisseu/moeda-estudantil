@@ -1,6 +1,6 @@
 import type { Aluno } from "@/models/entities/aluno.ts";
 import type { EmpresaParceira } from "@/models/entities/empresa-parceira.ts";
-import type { Transacao } from "@/models/entities/transacao.ts";
+import type { Resgate, Transacao } from "@/models/entities/transacao.ts";
 import type { Vantagem } from "@/models/entities/vantagem.ts";
 import type { Extrato } from "@/models/services/servico-extrato.ts";
 
@@ -18,14 +18,36 @@ export const apresentarAluno = (a: Aluno) => ({
   instituicao: a.instituicao,
 });
 
-export const apresentarEmpresa = (e: EmpresaParceira) => ({ id: e.id, login: e.login, nome: e.nome, email: e.email });
+export const apresentarEmpresa = (e: EmpresaParceira) => ({
+  id: e.id,
+  login: e.login,
+  nome: e.nome,
+  email: e.email,
+});
 
 export const apresentarVantagem = (v: Vantagem) => ({
   id: v.id,
   descricao: v.descricao,
   foto: v.foto,
   custoEmMoedas: v.custoEmMoedas,
+  categoria: v.categoria,
+  percentualDesconto: v.percentualDesconto,
+  valorBeneficio: v.valorBeneficio,
+  informacoesUso: v.informacoesUso,
   empresa: { id: v.empresa.id, nome: v.empresa.nome },
+});
+
+export const apresentarResgate = (r: Resgate) => ({
+  id: r.id,
+  dataHora: r.dataHora,
+  valor: r.valor,
+  codigo: r.codigo,
+  status: r.status,
+  expiraEm: r.expiraEm,
+  confirmadoEm: r.confirmadoEm,
+  canceladoEm: r.canceladoEm,
+  aluno: { id: r.aluno.id, nome: r.aluno.nome },
+  vantagem: apresentarVantagem(r.vantagem),
 });
 
 export const apresentarTransacao = (t: Transacao) =>
@@ -45,7 +67,14 @@ export const apresentarTransacao = (t: Transacao) =>
         dataHora: t.dataHora,
         valor: t.valor,
         codigo: t.codigo,
+        status: t.status,
+        expiraEm: t.expiraEm,
+        confirmadoEm: t.confirmadoEm,
+        canceladoEm: t.canceladoEm,
         vantagem: apresentarVantagem(t.vantagem),
       };
 
-export const apresentarExtrato = (e: Extrato) => ({ saldo: e.saldo, transacoes: e.transacoes.map(apresentarTransacao) });
+export const apresentarExtrato = (e: Extrato) => ({
+  saldo: e.saldo,
+  transacoes: e.transacoes.map(apresentarTransacao),
+});

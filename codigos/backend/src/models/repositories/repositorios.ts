@@ -79,6 +79,10 @@ export interface TransacaoRepository {
   listarPorAluno(alunoId: number): Promise<readonly Transacao[]>;
   /** Envios (EnvioMoedas) feitos pelo professor, do mais recente para o mais antigo. */
   listarPorProfessor(professorId: number): Promise<readonly EnvioMoedas[]>;
+
+  buscarResgatePorId(id: number): Promise<Resgate | undefined>;
+  atualizarResgate(resgate: Resgate): Promise<Resgate>;
+  listarResgatesPorEmpresa(empresaId: number): Promise<readonly Resgate[]>;
 }
 
 export type Repositorios = Readonly<{

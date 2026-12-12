@@ -12,6 +12,20 @@ datasource db {
   provider = "postgresql"
 }
 
+enum CategoriaVantagem {
+  RESTAURANTE
+  MENSALIDADE
+  PRODUTO
+}
+
+enum StatusResgate {
+  SOLICITADO
+  AGUARDANDO_UTILIZACAO
+  CONFIRMADO
+  CANCELADO
+  EXPIRADO
+}
+
 model Credencial {
   id        Int              @id @default(autoincrement())
   login     String           @unique @db.VarChar(50)
@@ -78,13 +92,17 @@ model EmpresaParceira {
 }
 
 model Vantagem {
-  id            Int             @id @default(autoincrement())
-  empresaId     Int             @map("empresa_id")
-  empresa       EmpresaParceira @relation(fields: [empresaId], references: [id], onDelete: Cascade)
-  descricao     String          @db.VarChar(255)
-  foto          String          @db.VarChar(500)
-  custoEmMoedas Int             @map("custo_em_moedas")
-  resgates      Resgate[]
+  id                 Int               @id @default(autoincrement())
+  empresaId          Int               @map("empresa_id")
+  empresa            EmpresaParceira   @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  descricao          String            @db.VarChar(255)
+  foto               String            @db.VarChar(500)
+  custoEmMoedas      Int               @map("custo_em_moedas")
+  categoria          CategoriaVantagem @default(PRODUTO)
+  percentualDesconto Float?            @map("percentual_desconto")
+  valorBeneficio     Float?            @map("valor_beneficio")
+  informacoesUso     String?           @map("informacoes_uso") @db.VarChar(255)
+  resgates           Resgate[]
 
   @@map("vantagem")
 }
@@ -112,13 +130,17 @@ model EnvioMoedas {
 }
 
 model Resgate {
-  transacaoId Int       @id @map("transacao_id")
-  transacao   Transacao @relation(fields: [transacaoId], references: [id], onDelete: Cascade)
-  alunoId     Int       @map("aluno_id")
-  aluno       Aluno     @relation(fields: [alunoId], references: [id])
-  vantagemId  Int       @map("vantagem_id")
-  vantagem    Vantagem  @relation(fields: [vantagemId], references: [id])
-  codigo      String    @unique @db.VarChar(20)
+  transacaoId  Int           @id @map("transacao_id")
+  transacao    Transacao     @relation(fields: [transacaoId], references: [id], onDelete: Cascade)
+  alunoId      Int           @map("aluno_id")
+  aluno        Aluno         @relation(fields: [alunoId], references: [id])
+  vantagemId   Int           @map("vantagem_id")
+  vantagem     Vantagem      @relation(fields: [vantagemId], references: [id])
+  codigo       String        @unique @db.VarChar(40)
+  status       StatusResgate @default(SOLICITADO)
+  expiraEm     DateTime      @default(now()) @map("expira_em")
+  confirmadoEm DateTime?     @map("confirmado_em")
+  canceladoEm  DateTime?     @map("cancelado_em")
 
   @@map("resgate")
 }
